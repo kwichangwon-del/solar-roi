@@ -28,14 +28,20 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/keep-awake.yml/enable"
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
 
+      # ลองซ้ำสูงสุด 3 ครั้ง กันเน็ต/PyPI สะดุดชั่วคราวจนงานล้ม
       - name: Install Playwright
         run: |
-          pip install playwright
-          python -m playwright install --with-deps chromium
+          for i in 1 2 3; do
+            pip install --retries 5 --timeout 60 playwright && \
+            python -m playwright install --with-deps chromium && exit 0
+            echo "Install failed (attempt $i), retrying in 30s..."
+            sleep 30
+          done
+          exit 1
 
       - name: Visit app (and wake it if sleeping)
         shell: python
